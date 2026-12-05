@@ -1,0 +1,5 @@
+Today i learned about web sockets in POSIX systmes.
+
+i had to use WSL.
+
+Day 41 is done and dusted.
