@@ -18,8 +18,8 @@ The rule: study the concept cold first. Then build in C. Then build in C++. Then
 | Phase | Days | Theme | Status |
 |---|---|---|---|
 | **Phase 0** | 1–5 | Toolchain & Modern Gap-Fill | ✅ Complete |
-| **Phase 1** | 6–30 | Memory & Systems, Domain-Flavored | 🔄 In Progress (Day 17) |
-| **Phase 2** | 31–55 | Concurrency, Networking, OS | ⏳ Upcoming |
+| **Phase 1** | 6–30 | Memory & Systems, Domain-Flavored | ✅ Complete |
+| **Phase 2** | 31–55 | Concurrency, Networking, OS | 🔄 In Progress (Day 41) |
 | **Phase 3** | 56–90 | Language Internals + Applied Domain Sprints | ⏳ Upcoming |
 | **Phase 4** | 91–100 | Capstones | ⏳ Upcoming |
 
@@ -57,14 +57,41 @@ Every day targets a memory or systems concept, applied to a real domain — trad
 | [Day 15](Phase-1/Day15/Readme.md) | Signal Handling | `SYS` | `SIGSEGV` handler with `backtrace_symbols_fd`. Stack-overflow detection via `sigaltstack` + `si_addr` range check. Async-signal-safe throughout (`write()`, not `printf`). |
 | [Day 16](Phase-1/Day16/Readme.md) | String Interning & COW | `LANG` | Hash-based interning pool (open addressing, FNV-1a) for O(1) equality. Reference-counted copy-on-write string in C++ — copy is O(1), write triggers `detach_if_shared()`. |
 | [Day 17](Phase-1/Day17/Readme.md) | Memory Interception & Leak Tracking | `MEM` | Three hook strategies: LD_PRELOAD + `dlsym(RTLD_NEXT)`, macro redirection, global `operator new/delete` overload. Reentrancy guard is the real boss fight. Leak detection confirmed on real leaks. |
-
-*Days 18–30 upcoming: placement new, tagged unions, bit-packing, SSO strings, ring buffers, object pools, high-perf hash maps, paged storage, zero-copy parsing, custom STL allocators, UB catalog, benchmark harness, LRU cache checkpoint.*
+| [Day 18](Phase-1/Day18/Readme.md) | Placement Construction | `GAME` | `FixedObjectPool<T, Capacity>` — `alignas` byte storage, `::new (address) T(args...)` construction, explicit `ptr->~T()` destruction. Slot reuse confirmed via valgrind: zero leaks, pool never touches the heap. |
+| [Day 19](Phase-1/Day19/Readme.md) | Tagged Unions | `GAME` | `enum` tag + raw `union` in C vs `std::variant` + `std::visit` + `overloaded` trick in C++. Both versions same output shape, same `sizeof` (12 bytes) — variant costs nothing extra over raw union, just adds compile-time safety. |
+| [Day 20](Phase-1/Day20/Readme.md) | Bit-Packed Structures | `GAME` | 12-bitboard chess engine. Push-move = shift not per-square update. Knight attacks with file-wraparound guards. `constexpr` board construction proved via `static_assert`. Push-move overwrite bug caught by deliberately placing a blocker. |
+| [Day 21](Phase-1/Day21/Readme.md) | Small String Optimization (SSO) | `LANG` | Tagged-union string, 14/15-byte inline cap. Alloc-count proof via tracked wrappers — `assert(malloc_count == 0)` on short-string paths. Growth strategy: `capacity * 2`, not `newLen * 2`. Full RAII in C++: copy/move ctor, move assignment, self-move guard. |
+| [Day 22](Phase-1/Day22/Readme.md) | Ring Buffers | `AUDIO` | Lock-free SPSC ring buffer, unmasked monotonic indices. Wraparound seeded near `SIZE_MAX` to force arithmetic to cross overflow boundary mid-test. 100M ops, TSan + ASan clean. Real-time audio demo: 88,320 frames, no lock/alloc in callback. |
+| [Day 23](Phase-1/Day23/Readme.md) | Object Pools | `GAME` | Free-list-in-slot allocation, O(1) alloc/free. Pool-vs-malloc benchmark: ~1300x gap (0.061s vs 81.5s, 100 rounds × 100k objects). Double-free guard via `in_use` tag. C++ RAII `acquire()` returns `unique_ptr` with custom deleter. |
+| [Day 24](Phase-1/Day24/Readme.md) | High-Perf Hash Maps | `TRADE` | Open-addressed flat array, linear probing, tombstone delete, resize at 0.7 load. Benchmark vs `std::unordered_map`: custom wins lookup by ~3x (5.6ms vs 15.8ms, N=100k). Tombstone reuse on insert shortens future probe chains. |
+| [Day 25](Phase-1/Day25/Readme.md) | Paged Storage | `DB` | SQLite-pager-style buffer pool: LRU eviction, pin counts, free list in freed pages. Dirty/clean tracked via `pwrite_count`. Crash safety tested via `DestroyNoFlush()` — uncommitted write confirmed absent on reopen. C++ `PageGuard` RAII auto-unpins. |
+| [Day 26](Phase-1/Day26/Readme.md) | Zero-Copy Parsing | `TRADE` | Market-data feed parser, zero heap allocations in hot path. `memcpy`-based unaligned reads (not pointer cast — strict aliasing UB). Partial trailing tick handled by returning consumed byte count. `string_view` in C++ bundles pointer+length safely. |
+| [Day 27](Phase-1/Day27/Readme.md) | Custom STL Allocators | `GAME` | Arena allocator plugged into `std::vector` and `std::list`. Rebind exercised via `std::list` (forces `allocator_traits` rebind to node type). Doubling growth waste measured: 496 bytes abandoned for 512 bytes live. `shared_ptr` stats removed — it was a hidden heap alloc. |
+| [Day 28](Phase-1/Day28/Readme.md) | Undefined Behavior Catalog | `SEC` | 5 UB categories in C, 4 in C++. Same source, two build flags, two observable behaviors. Strict aliasing: `0` at -O0 → `100` at -O3. UBSan doesn't catch aliasing — only opt-level result divergence proves it. Unaligned access "works" on x86, SIGBUS on ARM. |
+| [Day 29](Phase-1/Day29/Readme.md) | Benchmark Harness | `TRADE` | Latency micro-benchmark: warm-up discard, mean/min/max/stddev/p50/p99, dead-code-elimination guard via `asm volatile`. `clock_gettime(CLOCK_MONOTONIC_RAW)` in C, `std::chrono::steady_clock` in C++. Hashmap benchmark rotates all 500 keys — no single lucky probe chain. |
+| [Day 30](Phase-1/Day30/Readme.md) | Checkpoint: LRU Price Cache | `TRADE` | Hashmap + DLL, O(1) get/put, eviction. C: hand-rolled chained hash table. C++: templated `LRUCache<K,V>`, sentinel nodes, `unordered_map` lookup. Benchmark: C 52.3M ops/sec vs C++ 4.8M ops/sec — gap attributed to `unordered_map` node allocs + no `reserve()`, not yet confirmed. |
 
 ---
 
 ## Phase 2 — Concurrency, Networking, OS `Days 31–55`
 
 Thread lifecycle, atomics, lock-free queues, `epoll`, coroutines, raw sockets, HTTP, WebSocket, DNS, RPC, shared memory, containers, async logging.
+
+| Day | Concept | Domain | Highlight |
+|---|---|---|---|
+| [Day 31](Phase-2/Day31/Readme.md) | Thread Lifecycle | `TRADE` | Fixed-size worker pool, pull-pattern over pre-assignment. Partial-spawn failure only joins threads actually created. `std::cout` chained `<<` is not atomic — proved by visible interleaving, fixed with `ostringstream` + dedicated `print_mutex`. |
+| [Day 32](Phase-2/Day32/Readme.md) | Atomics & Ordering | `TRADE` | Cache-line-padded `Ticker`, release/acquire on `seq` as the publish hinge. CAS retry loop for `update_if_higher`. Ordering benchmark numbers don't cleanly separate on single-core — logged honestly, not story-fitted. |
+| [Day 33](Phase-2/Day33/Readme.md) | Lock-Free Stack | `TRADE` | Treiber stack with 128-bit tagged pointers (`CMPXCHG16B`) to defeat ABA + hazard pointers to close the use-after-free window tagging alone doesn't cover. Two real bugs caught by TSan only — not by reading the code. C++ uses bulk `steal()` via `exchange()` to sidestep both problems structurally. |
+| [Day 34](Phase-2/Day34/Readme.md) | Real Thread Pools | `SYS` | Fixed-size worker pool, circular buffer job queue. C: `pthread` + mutex + condition variable. C++: templated `enqueue()` returns `std::future<T>` via `std::packaged_task` in `shared_ptr` (bridges non-copyable packaged_task into `std::function`). |
+| [Day 35](Phase-2/Day35/Readme.md) | Async I/O (`epoll`) | `NET` | Edge-triggered event loop, market-data feed handler. `data.ptr` sentinel trick avoids fd-to-state lookup table. Write path buffers response, arms `EPOLLOUT`, drains on writability. C++ `Reactor` class with polymorphic `EventHandler` dispatch. Double-dispatch bug caught and fixed. |
+| [Day 36](Phase-2/Day36/Readme.md) | Coroutines | `GAME` | NPC scripting demo. C: raw `ucontext_t` per NPC, `swapcontext` yield points, `uc_link` auto-returns to main. C++: `Generator<T>` with `promise_type`, `co_yield` per action — compiler builds the state machine, no manual stack or global index hack. |
+| [Day 37](Phase-2/Day37/Readme.md) | Actor Model | `TRADE` | Order-routing actor system. C: Vyukov-style lock-free MPSC queue, tagged-union messages. C++: router + worker pool, symbol-hashed dispatch, blocking `Mailbox` with backpressure, 4 producers × 10k orders. Destructor-order bug caught: router must be joined before workers destruct. |
+| [Day 38](Phase-2/Day38/Readme.md) | Producer-Consumer at Scale | `AUDIO` | 3-stage audio pipeline (producer → filter → consumer), bounded queues, poison-pill shutdown. C: `pthread_mutex` + two `pthread_cond_t`, `CHECK_PTHREAD` macro on every call. C++: `BoundedPipelineQueue<T, Capacity>` template, `unique_lock` + lambda predicate. 100,000 frames, TSan-clean (C side). |
+| [Day 39](Phase-2/Day39/Readme.md) | Locks From Scratch | `TRADE` | Spinlock via `atomic_flag` + `_mm_pause()`, benchmarked vs `pthread_mutex`/`std::mutex`. C++ `LockGuard` RAII wrapper. Results contradicted — C used 4 threads, C++ used 2, different timing methods. Experiment design flaw documented, not papered over. |
+| [Day 40](Phase-2/Day40/Readme.md) | Deadlock Detection | `SYS` | Resource-allocation graph + DFS cycle detection on every lock call. Detection happens before the real lock — cycle-closing request denied, physical deadlock never forms. 5/5 runs clean in both C and C++. Half-fixed bugs documented: dead `get_thread_id()` helper never called, `worker_2`/`worker_3` catch blocks not patched. |
+| [Day 41](Phase-2/Day41/Readme.md) | Raw Sockets + Binary Protocol | `TRADE` | Blocking TCP server/client, length-prefixed binary protocol (16-byte header, field-by-field pack/unpack, no struct dump). `recv_all`/`send_all` loops handle short reads. Hostile client modes: slow (1 byte/20ms), garbage, huge length, truncated. C client to C++ server interop confirmed. ASan + UBSan clean. |
+
+*Days 42–55 upcoming: HTTP/WebSocket, DNS, shared memory IPC, async logging, and more.*
 
 ---
 
