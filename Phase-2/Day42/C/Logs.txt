@@ -1,0 +1,5 @@
+Today i learned about http/1.1 request parsing using RFC 9112 sec 2-3 (message format, request line), sec 5 (fields), sec 6 (body length) as the standard guide.
+
+I used wsl for using make file which worked.
+
+I cooked day 42.
